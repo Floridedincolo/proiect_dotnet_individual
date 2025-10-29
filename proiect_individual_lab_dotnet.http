@@ -1,0 +1,6 @@
+@proiect_individual_lab_dotnet_HostAddress = http://localhost:5221
+
+GET {{proiect_individual_lab_dotnet_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
