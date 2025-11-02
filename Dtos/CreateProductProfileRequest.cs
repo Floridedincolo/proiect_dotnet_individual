@@ -1,8 +1,9 @@
-namespace proiect_individual;
+using proiect_individual_lab_dotnet.Models;
 
-public class Product
+namespace proiect_individual_lab_dotnet.Dtos;
+
+public class CreateProductProfileRequest
 {
-    public Guid Id { get; set; }
     public string Name { get; set; } = default!;
     public string Brand { get; set; } = default!;
     public string SKU { get; set; } = default!;
@@ -10,8 +11,5 @@ public class Product
     public decimal Price { get; set; }
     public DateTime ReleaseDate { get; set; }
     public string? ImageUrl { get; set; }
-    public bool IsAvailable { get; set; }
-    public int StockQuantity { get; set; } = 0;
-    public DateTime CreatedAt { get; set; }
-    public DateTime? UpdatedAt { get; set; }
+    public int StockQuantity { get; set; } = 1;
 }

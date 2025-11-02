@@ -1,6 +1,8 @@
 using System;
 using AutoMapper;
-using proiect_individual;
+using proiect_individual_lab_dotnet.Dtos;
+using proiect_individual_lab_dotnet.Mapping;
+using proiect_individual_lab_dotnet.Models;
 
 public static class MapperTest
 {
@@ -13,7 +15,7 @@ public static class MapperTest
 
         var mapper = config.CreateMapper();
 
-        // 1️⃣ Cream o cerere de produs (input)
+        //  Cream o cerere de produs (input)
         var request = new CreateProductProfileRequest
         {
             Name = "Wireless Headphones",
@@ -26,14 +28,14 @@ public static class MapperTest
             ImageUrl = "https://example.com/img.jpg"
         };
 
-        // 2️⃣ Mapăm la entitate Product
+        // Mapăm la entitate Product
         var product = mapper.Map<Product>(request);
 
-        // 3️⃣ Mapăm entitatea la DTO final
+        // Mapăm entitatea la DTO final
         var dto = mapper.Map<ProductProfileDto>(product);
 
-        // 4️⃣ Afișăm rezultatul în consolă
-        Console.WriteLine("✅ AutoMapper Test for AdvancedProductMappingProfile:");
+        // Afișăm rezultatul în consolă
+        Console.WriteLine("AutoMapper Test for AdvancedProductMappingProfile:");
         Console.WriteLine($"Id: {dto.Id}");
         Console.WriteLine($"Name: {dto.Name}");
         Console.WriteLine($"Brand: {dto.Brand}");

@@ -1,4 +1,4 @@
-namespace proiect_individual;
+namespace proiect_individual_lab_dotnet.Dtos;
 
 public class ProductProfileDto
 {
