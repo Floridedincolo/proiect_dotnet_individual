@@ -36,3 +36,17 @@
 /Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/obj/Debug/net9.0/proiect_individual_lab_dotnet.genruntimeconfig.cache
 /Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/obj/Debug/net9.0/ref/proiect_individual_lab_dotnet.dll
 /Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/obj/Debug/net9.0/proiect_individual_lab_dotnet.sourcelink.json
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/FluentValidation.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/FluentValidation.AspNetCore.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/FluentValidation.DependencyInjectionExtensions.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.EntityFrameworkCore.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.EntityFrameworkCore.Abstractions.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.Caching.Abstractions.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.Caching.Memory.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.DependencyInjection.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.Logging.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.Logging.Abstractions.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.Options.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.Extensions.Primitives.dll
+/Users/teo/Documents/facultate/dot_net/proiect_individual_lab_dotnet/proiect_individual_lab_dotnet/bin/Debug/net9.0/Microsoft.EntityFrameworkCore.InMemory.dll

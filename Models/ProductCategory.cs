@@ -1,9 +1,10 @@
+
 namespace proiect_individual_lab_dotnet.Models;
 
 public enum ProductCategory
 {
-    Electronics = 0,
-    Clothing = 1,
-    Books = 2,
-    Home = 3
+    Electronics = 1,
+    Clothing = 2,
+    Books = 3,
+    Home = 4
 }

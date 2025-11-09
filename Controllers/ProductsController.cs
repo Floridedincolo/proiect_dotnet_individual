@@ -1,3 +1,5 @@
+
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using proiect_individual_lab_dotnet.Dtos;
@@ -10,6 +12,7 @@ public class ProductsController : ControllerBase
     private readonly CreateProductHandler _createHandler;
     private readonly ILogger<ProductsController> _logger;
     private readonly IMemoryCache _cache;
+    private readonly IValidator<CreateProductProfileRequest> _validator;
 
     // Păstrează direct DTO-urile
     private static readonly List<ProductProfileDto> _products = new();
@@ -17,11 +20,13 @@ public class ProductsController : ControllerBase
     public ProductsController(
         CreateProductHandler createHandler,
         ILogger<ProductsController> logger,
-        IMemoryCache cache)
+        IMemoryCache cache,
+        IValidator<CreateProductProfileRequest> validator)
     {
         _createHandler = createHandler;
         _logger = logger;
         _cache = cache;
+        _validator = validator;
     }
 
     [HttpPost]
@@ -31,6 +36,13 @@ public class ProductsController : ControllerBase
 
         _logger.LogInformation("[{CorrelationId}] Starting product creation: {Name} ({Brand}) [{Category}] SKU: {SKU}",
             correlationId, request.Name, request.Brand, request.Category, request.SKU);
+
+        var validationResult = await _validator.ValidateAsync(request);
+        if (!validationResult.IsValid)
+        {
+            _logger.LogWarning("[{CorrelationId}] Validation failed for product {SKU}: {Errors}", correlationId, request.SKU, validationResult.Errors);
+            return BadRequest(validationResult.Errors);
+        }
 
         try
         {

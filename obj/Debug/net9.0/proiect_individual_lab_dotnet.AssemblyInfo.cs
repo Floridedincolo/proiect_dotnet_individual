@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("proiect_individual_lab_dotnet")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+23ac9e208cf60a0fffe4a2bd3fe4a60711fa2cf2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6c63f6a3c34d2437ea77874eaa192ae0874ee88c")]
 [assembly: System.Reflection.AssemblyProductAttribute("proiect_individual_lab_dotnet")]
 [assembly: System.Reflection.AssemblyTitleAttribute("proiect_individual_lab_dotnet")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
