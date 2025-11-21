@@ -11,6 +11,7 @@ using proiect_individual_lab_dotnet.Dtos;
 using Xunit;
 using Moq;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using proiect_individual_lab_dotnet.Mapping;
 
@@ -20,87 +21,83 @@ public class CreateProductHandlerIntegrationTests : IDisposable
     private readonly IMapper _mapper;
     private readonly IMemoryCache _cache;
     private readonly Mock<ILogger<CreateProductHandler>> _loggerMock;
+    private readonly ILoggerFactory _loggerFactory;
 
     public CreateProductHandlerIntegrationTests()
     {
-        // In-memory database unic
+        // --- In-memory database ---
         var options = new DbContextOptionsBuilder<ApplicationContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         _context = new ApplicationContext(options);
-        var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
 
-        // AutoMapper config
+        // --- Logger factory ---
+        _loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
 
+        // --- AutoMapper ---
         var config = new MapperConfiguration(cfg =>
         {
             cfg.AddProfile<ProductMappingProfile>();
             cfg.AddProfile<AdvancedProductMappingProfile>();
-        },loggerFactory);
+        }, _loggerFactory);
         _mapper = config.CreateMapper();
 
-        // Memory cache
+        // --- Memory cache ---
         _cache = new MemoryCache(new MemoryCacheOptions());
 
-        // Logger mock
+        // --- Logger mock ---
         _loggerMock = new Mock<ILogger<CreateProductHandler>>();
     }
 
+    private CreateProductHandler CreateHandler()
+    {
+        var validator = new CreateProductValidator(_context, Mock.Of<ILogger<CreateProductValidator>>());
+        return new CreateProductHandler(_loggerMock.Object, _context, validator, _loggerFactory);
+    }
+
     [Fact]
-public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrectMappings()
-{
-    // Arrangevar
-    var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
-    var validator = new CreateProductValidator(_context, Mock.Of<ILogger<CreateProductValidator>>());
-    var handler = new CreateProductHandler(_loggerMock.Object, _context, validator,loggerFactory);
+    public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrectMappings()
+    {
+        // Arrange
+        var handler = CreateHandler();
+        var request = new CreateProductRequest(
+            Name: "Apple MacBook Pro",
+            Brand: "Apple Inc",
+            SKU: "MACB77743",
+            Category: ProductCategory.Electronics,
+            Price: 2499.99m,
+            ReleaseDate: DateTime.UtcNow.AddYears(-1),
+            StockQuantity: 5,
+            ImageUrl: "https://example.com/macbook.jpg"
+        );
 
-    var request = new CreateProductRequest(
-        Name: "Apple MacBook Pro",
-        Brand: "Apple Inc",
-        SKU: "MACB77743", 
-        Category: ProductCategory.Electronics,
-        Price: 2499.99m,
-        ReleaseDate: DateTime.UtcNow.AddYears(-1),
-        StockQuantity: 5,
-        ImageUrl: "https://example.com/macbook.jpg"
-    );
+        // Act
+        var result = await handler.HandleAsync(request);
 
-    // Act
-    var result = await handler.HandleAsync(request);
+        // Assert
+        Assert.IsType<ProductProfileDto>(result);
+        Assert.Equal("Electronics & Technology", result.CategoryDisplayName);
+        Assert.Equal("AI", result.BrandInitials);
 
-    // Assert
+        var expectedAge = (DateTime.UtcNow - request.ReleaseDate).Days / 365;
+        var actualAge = int.Parse(result.ProductAge.Split(' ')[0]);
+        Assert.InRange(actualAge, expectedAge, expectedAge + 1);
 
-    // Verify result type
-    Assert.IsType<ProductProfileDto>(result);
+        var currencySymbol = CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
+        Assert.EndsWith(currencySymbol, result.FormattedPrice.Trim());
 
-    // CategoryDisplayName (resolver)
-    Assert.Equal("Electronics & Technology", result.CategoryDisplayName);
+        Assert.Equal("Limited Stock", result.AvailabilityStatus);
 
-    // BrandInitials for two-word brand
-    Assert.Equal("AI", result.BrandInitials);
+        _loggerMock.Verify(
+            x => x.Log(
+                LogLevel.Information,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Product creation started")),
+                null,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 
-    // ProductAge calculation (approximate, allow 1 year difference)
-    var expectedAge = (DateTime.UtcNow - request.ReleaseDate).Days / 365;
-    var actualAge = int.Parse(result.ProductAge.Split(' ')[0]);
-    Assert.InRange(actualAge, expectedAge, expectedAge + 1);
-
-    // FormattedPrice starts with currency symbol (current culture)
-    var currencySymbol = CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
-    Assert.EndsWith(currencySymbol, result.FormattedPrice.Trim());
-
-    // AvailabilityStatus based on stock
-    Assert.Equal("Limited Stock", result.AvailabilityStatus);
-
-    // Logger called for ProductCreationStarted
-    _loggerMock.Verify(
-        x => x.Log(
-            LogLevel.Information,
-            It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Product creation started")),
-            null,
-            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-        Times.Once);
-}
     [Fact]
     public async Task Handle_DuplicateSKU_ThrowsValidationExceptionWithLogging()
     {
@@ -121,9 +118,7 @@ public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrec
         _context.Products.Add(existingProduct);
         await _context.SaveChangesAsync();
 
-        var validator = new CreateProductValidator(_context, Mock.Of<ILogger<CreateProductValidator>>());
-        var handler = new CreateProductHandler(_loggerMock.Object, _context, validator, LoggerFactory.Create(builder => builder.AddConsole()));
-
+        var handler = CreateHandler();
         var request = new CreateProductRequest(
             Name: "New Laptop",
             Brand: "TechBrand",
@@ -137,10 +132,8 @@ public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrec
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ValidationException>(() => handler.HandleAsync(request));
+        Assert.Contains("SKU must be unique", ex.Errors.Select(e => e.ErrorMessage).First());
 
-        Assert.Contains("SKU must be unique", ex.Message);
-
-        // verify log for ProductValidationFailed
         _loggerMock.Verify(
             x => x.Log(
                 LogLevel.Warning,
@@ -155,9 +148,7 @@ public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrec
     public async Task Handle_HomeProductRequest_AppliesDiscountAndConditionalMapping()
     {
         // Arrange
-        var validator = new CreateProductValidator(_context, Mock.Of<ILogger<CreateProductValidator>>());
-        var handler = new CreateProductHandler(_loggerMock.Object, _context, validator, LoggerFactory.Create(builder => builder.AddConsole()));
-
+        var handler = CreateHandler();
         var request = new CreateProductRequest(
             Name: "Coffee Table",
             Brand: "HomeBrand",
@@ -174,19 +165,14 @@ public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrec
 
         // Assert
         Assert.IsType<ProductProfileDto>(result);
-
-        // Category display
         Assert.Equal("Home & Garden", result.CategoryDisplayName);
 
-        // Price discounted 10%
         var expectedPrice = request.Price * 0.9m;
         var formattedExpected = expectedPrice.ToString("C2", CultureInfo.CurrentCulture);
         Assert.Equal(formattedExpected, result.FormattedPrice);
 
-        // ImageUrl is null due to Home category filtering
         Assert.Null(result.ImageUrl);
     }
-
 
     public void Dispose()
     {
