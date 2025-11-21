@@ -1,31 +1,24 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-using System.Threading.Tasks;
+namespace proiect_individual_lab_dotnet.Middleware;
 
-namespace proiect_individual_lab_dotnet.Middleware
+public class CorrelationMiddleware
 {
-    public class CorrelationMiddleware
+    private readonly RequestDelegate _next;
+
+    public CorrelationMiddleware(RequestDelegate next)
     {
-        private readonly RequestDelegate _next;
-        private readonly ILogger<CorrelationMiddleware> _logger;
+        _next = next;
+    }
 
-        public CorrelationMiddleware(RequestDelegate next, ILogger<CorrelationMiddleware> logger)
+    public async Task InvokeAsync(HttpContext context)
+    {
+        // Generează sau ia correlation ID
+        if (!context.Request.Headers.TryGetValue("X-Correlation-ID", out var correlationId))
         {
-            _next = next;
-            _logger = logger;
+            correlationId = Guid.NewGuid().ToString();
         }
 
-        public async Task InvokeAsync(HttpContext context)
-        {
-            // Generează un CorrelationId
-            var correlationId = Guid.NewGuid().ToString();
-            context.Items["CorrelationId"] = correlationId;
+        context.Items["CorrelationId"] = correlationId;
 
-            _logger.LogInformation("Starting operation with CorrelationId: {CorrelationId}", correlationId);
-
-            await _next(context); // apelează următorul middleware
-
-            _logger.LogInformation("Ending operation with CorrelationId: {CorrelationId}", correlationId);
-        }
+        await _next(context);
     }
 }

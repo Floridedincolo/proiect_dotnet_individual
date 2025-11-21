@@ -5,13 +5,13 @@
     &lt;TestId&gt;xUnit::C7731192-1122-4465-9998-FF8C4B5DBBC9::net9.0::proiect_individual_lab_dotnet.Tests.CreateProductHandlerIntegrationTests&lt;/TestId&gt;
   &lt;/TestAncestor&gt;
 &lt;/SessionState&gt;</s:String>
-	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=9128b789_002Da135_002D4640_002Da43d_002D180e2c631a10/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" Name="CreateProductHandlerIntegrationTests #3" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;
+	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=9128b789_002Da135_002D4640_002Da43d_002D180e2c631a10/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" IsActive="True" Name="CreateProductHandlerIntegrationTests #3" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;
   &lt;TestAncestor&gt;
-    &lt;TestId&gt;xUnit::C7731192-1122-4465-9998-FF8C4B5DBBC9::net9.0::proiect_individual_lab_dotnet.Tests.CreateProductHandlerIntegrationTests&lt;/TestId&gt;
+    &lt;TestId&gt;xUnit::C7731192-1122-4465-9998-FF8C4B5DBBC9::net9.0::CreateProductHandlerIntegrationTests&lt;/TestId&gt;
   &lt;/TestAncestor&gt;
 &lt;/SessionState&gt;</s:String>
-	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=bc9c1831_002D6361_002D41bc_002D94fc_002De384f49a4a07/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" IsActive="True" Name="CreateProductHandlerIntegrationTests #2" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;
+	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=bc9c1831_002D6361_002D41bc_002D94fc_002De384f49a4a07/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" Name="CreateProductHandlerIntegrationTests #2" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;
   &lt;TestAncestor&gt;
-    &lt;TestId&gt;xUnit::C7731192-1122-4465-9998-FF8C4B5DBBC9::net9.0::proiect_individual_lab_dotnet.Tests.CreateProductHandlerIntegrationTests&lt;/TestId&gt;
+    &lt;TestId&gt;xUnit::C7731192-1122-4465-9998-FF8C4B5DBBC9::net9.0::CreateProductHandlerIntegrationTests&lt;/TestId&gt;
   &lt;/TestAncestor&gt;
 &lt;/SessionState&gt;</s:String></wpf:ResourceDictionary>

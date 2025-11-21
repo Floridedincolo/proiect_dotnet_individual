@@ -1,90 +1,105 @@
-
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
-using proiect_individual_lab_dotnet.Dtos;
-using proiect_individual_lab_dotnet.Handlers;
+using proiect_individual_lab_dotnet.Data;
+using proiect_individual_lab_dotnet.Features.Products.Create;
+using proiect_individual_lab_dotnet.Features.Products.Delete;
+using proiect_individual_lab_dotnet.Features.Products.GetAll;
+using proiect_individual_lab_dotnet.Features.Products.GetBySku;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/products")]
 public class ProductsController : ControllerBase
 {
     private readonly CreateProductHandler _createHandler;
-    private readonly ILogger<ProductsController> _logger;
-    private readonly IMemoryCache _cache;
-    private readonly IValidator<CreateProductProfileRequest> _validator;
-
-    // Păstrează direct DTO-urile
-    private static readonly List<ProductProfileDto> _products = new();
+    private readonly IValidator<CreateProductRequest> _createValidator;
+    private readonly GetAllProductsHandler _getAllHandler;
+    private readonly GetProductBySkuHandler _getBySkuHandler;
+    private readonly DeleteProductHandler _deleteHandler;
+    private readonly ApplicationContext _context;
 
     public ProductsController(
         CreateProductHandler createHandler,
-        ILogger<ProductsController> logger,
-        IMemoryCache cache,
-        IValidator<CreateProductProfileRequest> validator)
+        IValidator<CreateProductRequest> createValidator,
+        GetAllProductsHandler getAllHandler,
+        GetProductBySkuHandler getBySkuHandler,
+        DeleteProductHandler deleteHandler,
+        ApplicationContext context) // <-- injectăm contextul
     {
         _createHandler = createHandler;
-        _logger = logger;
-        _cache = cache;
-        _validator = validator;
+        _createValidator = createValidator;
+        _getAllHandler = getAllHandler;
+        _getBySkuHandler = getBySkuHandler;
+        _deleteHandler = deleteHandler;
+        _context = context;
     }
 
     [HttpPost]
-    public async Task<ActionResult<ProductProfileDto>> Create([FromBody] CreateProductProfileRequest request)
+    public async Task<IActionResult> Create(CreateProductRequest request)
     {
-        var correlationId = HttpContext.Items["CorrelationId"]?.ToString() ?? "N/A";
+        var validationResult = await _createValidator.ValidateAsync(request);
+        if (!validationResult.IsValid) return BadRequest(validationResult.Errors);
 
-        _logger.LogInformation("[{CorrelationId}] Starting product creation: {Name} ({Brand}) [{Category}] SKU: {SKU}",
-            correlationId, request.Name, request.Brand, request.Category, request.SKU);
-
-        var validationResult = await _validator.ValidateAsync(request);
-        if (!validationResult.IsValid)
-        {
-            _logger.LogWarning("[{CorrelationId}] Validation failed for product {SKU}: {Errors}", correlationId, request.SKU, validationResult.Errors);
-            return BadRequest(validationResult.Errors);
-        }
-
-        try
-        {
-            // Handler returnează DTO
-            var productDto = await _createHandler.HandleAsync(request);
-
-            // Adaugă DTO-ul direct
-            _products.Add(productDto);
-
-            // Cachează lista DTO-urilor
-            _cache.Set("all_products", _products, TimeSpan.FromMinutes(30));
-
-            _logger.LogInformation("[{CorrelationId}] Product created successfully: {SKU}", correlationId, productDto.SKU);
-            return Ok(productDto);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[{CorrelationId}] Product creation failed: {SKU}", correlationId, request.SKU);
-            return BadRequest(new { error = ex.Message });
-        }
+        var dto = await _createHandler.HandleAsync(request);
+        return CreatedAtAction(nameof(GetBySku), new { sku = dto.SKU }, dto);
     }
 
     [HttpGet]
-    public ActionResult<IEnumerable<ProductProfileDto>> GetAll()
+    public async Task<IActionResult> GetAll()
     {
-        if (!_cache.TryGetValue("all_products", out List<ProductProfileDto>? cachedProducts))
-        {
-            // Cachează doar DTO-urile
-            cachedProducts = _products;
-            _cache.Set("all_products", cachedProducts, TimeSpan.FromMinutes(30));
-        }
-
-        return Ok(cachedProducts);
+        var products = await _getAllHandler.HandleAsync();
+        return Ok(products);
     }
 
     [HttpGet("{sku}")]
-    public ActionResult<ProductProfileDto> GetBySku(string sku)
+    public async Task<IActionResult> GetBySku(string sku)
     {
-        var product = _products.FirstOrDefault(p => p.SKU.Equals(sku, StringComparison.OrdinalIgnoreCase));
-        if (product == null)
-            return NotFound(new { error = "Product not found" });
-
+        var product = await _getBySkuHandler.HandleAsync(new GetProductBySkuRequest(sku));
+        if (product == null) return NotFound(new { error = "Product not found" });
         return Ok(product);
+    }
+
+    [HttpDelete("{sku}")]
+    public async Task<IActionResult> Delete(string sku)
+    {
+        var success = await _deleteHandler.HandleAsync(new DeleteProductRequest(sku));
+        if (!success) return NotFound(new { error = "Product not found" });
+        return NoContent();
+    }
+
+    [HttpPost("batch")]
+    public async Task<IActionResult> CreateBatch([FromBody] IEnumerable<CreateProductRequest> requests)
+    {
+        if (requests == null || !requests.Any())
+            return BadRequest(new { error = "No products provided" });
+
+        // Folosim validatorul batch
+        var batchValidator = new CreateProductBatchValidator(_createValidator);
+        var validationResult = await batchValidator.ValidateAsync(requests);
+
+        if (!validationResult.IsValid)
+            return BadRequest(validationResult.Errors);
+
+        var results = new List<object>();
+
+        // Transaction EF Core pentru atomicitate completă
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            foreach (var request in requests)
+            {
+                var dto = await _createHandler.HandleAsync(request);
+                var url = Url.Action(nameof(GetBySku), new { sku = dto.SKU });
+                results.Add(new { Product = dto, Url = url });
+            }
+
+            await transaction.CommitAsync();
+            return Created("", results);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            return StatusCode(500, new { error = "Batch creation failed", message = ex.Message });
+        }
     }
 }

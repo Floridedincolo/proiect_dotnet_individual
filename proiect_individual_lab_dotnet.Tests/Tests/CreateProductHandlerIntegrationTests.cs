@@ -1,129 +1,196 @@
-
+using System;
 using AutoMapper;
 using FluentValidation;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
-using proiect_individual_lab_dotnet.Dtos;
-using proiect_individual_lab_dotnet.Handlers;
-using proiect_individual_lab_dotnet.Logging;
-using proiect_individual_lab_dotnet.Mapping;
+using Microsoft.EntityFrameworkCore;
+using proiect_individual_lab_dotnet.Data;
+using proiect_individual_lab_dotnet.Features.Products.Create;
 using proiect_individual_lab_dotnet.Models;
-using System;
-using System.Threading.Tasks;
+using proiect_individual_lab_dotnet.Dtos;
 using Xunit;
+using Moq;
+using System.Globalization;
+using System.Threading.Tasks;
+using proiect_individual_lab_dotnet.Mapping;
 
-namespace proiect_individual_lab_dotnet.Tests
+public class CreateProductHandlerIntegrationTests : IDisposable
 {
-    public class CreateProductHandlerIntegrationTests : IDisposable
+    private readonly ApplicationContext _context;
+    private readonly IMapper _mapper;
+    private readonly IMemoryCache _cache;
+    private readonly Mock<ILogger<CreateProductHandler>> _loggerMock;
+
+    public CreateProductHandlerIntegrationTests()
     {
-        private readonly IMapper _mapper;
-        private readonly Mock<ILogger<CreateProductHandler>> _mockLogger;
-        private readonly CreateProductHandler _handler;
+        // In-memory database unic
+        var options = new DbContextOptionsBuilder<ApplicationContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+        _context = new ApplicationContext(options);
+        var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
 
-        public CreateProductHandlerIntegrationTests()
+        // AutoMapper config
+
+        var config = new MapperConfiguration(cfg =>
         {
-            var mapperConfig = new MapperConfiguration(cfg =>
-            {
-                cfg.AddProfile<ProductMappingProfile>();
-                cfg.AddProfile<AdvancedProductMappingProfile>();
-            }, loggerFactory: NullLoggerFactory.Instance);
+            cfg.AddProfile<ProductMappingProfile>();
+            cfg.AddProfile<AdvancedProductMappingProfile>();
+        },loggerFactory);
+        _mapper = config.CreateMapper();
 
+        // Memory cache
+        _cache = new MemoryCache(new MemoryCacheOptions());
 
-            _mapper = mapperConfig.CreateMapper();
-            _mockLogger = new Mock<ILogger<CreateProductHandler>>();
-            _handler = new CreateProductHandler(_mockLogger.Object, _mapper);
-        }
+        // Logger mock
+        _loggerMock = new Mock<ILogger<CreateProductHandler>>();
+    }
 
-        public void Dispose()
+    [Fact]
+public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrectMappings()
+{
+    // Arrangevar
+    var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+    var validator = new CreateProductValidator(_context, Mock.Of<ILogger<CreateProductValidator>>());
+    var handler = new CreateProductHandler(_loggerMock.Object, _context, validator,loggerFactory);
+
+    var request = new CreateProductRequest(
+        Name: "Apple MacBook Pro",
+        Brand: "Apple Inc",
+        SKU: "MACB77743", 
+        Category: ProductCategory.Electronics,
+        Price: 2499.99m,
+        ReleaseDate: DateTime.UtcNow.AddYears(-1),
+        StockQuantity: 5,
+        ImageUrl: "https://example.com/macbook.jpg"
+    );
+
+    // Act
+    var result = await handler.HandleAsync(request);
+
+    // Assert
+
+    // Verify result type
+    Assert.IsType<ProductProfileDto>(result);
+
+    // CategoryDisplayName (resolver)
+    Assert.Equal("Electronics & Technology", result.CategoryDisplayName);
+
+    // BrandInitials for two-word brand
+    Assert.Equal("AI", result.BrandInitials);
+
+    // ProductAge calculation (approximate, allow 1 year difference)
+    var expectedAge = (DateTime.UtcNow - request.ReleaseDate).Days / 365;
+    var actualAge = int.Parse(result.ProductAge.Split(' ')[0]);
+    Assert.InRange(actualAge, expectedAge, expectedAge + 1);
+
+    // FormattedPrice starts with currency symbol (current culture)
+    var currencySymbol = CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
+    Assert.EndsWith(currencySymbol, result.FormattedPrice.Trim());
+
+    // AvailabilityStatus based on stock
+    Assert.Equal("Limited Stock", result.AvailabilityStatus);
+
+    // Logger called for ProductCreationStarted
+    _loggerMock.Verify(
+        x => x.Log(
+            LogLevel.Information,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Product creation started")),
+            null,
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+        Times.Once);
+}
+    [Fact]
+    public async Task Handle_DuplicateSKU_ThrowsValidationExceptionWithLogging()
+    {
+        // Arrange
+        var existingProduct = new Product
         {
-        }
+            Id = Guid.NewGuid(),
+            Name = "Existing Laptop",
+            Brand = "TechBrand",
+            SKU = "DUPSKU123",
+            Category = ProductCategory.Electronics,
+            Price = 1500m,
+            ReleaseDate = DateTime.UtcNow.AddMonths(-6),
+            StockQuantity = 10,
+            CreatedAt = DateTime.UtcNow,
+            IsAvailable = true
+        };
+        _context.Products.Add(existingProduct);
+        await _context.SaveChangesAsync();
 
-        [Fact]
-        public async Task Handle_ValidElectronicsProductRequest_CreatesProductWithCorrectMappings()
-        {
-            // Arrange
-            var request = new CreateProductProfileRequest
-            {
-                Name = "Smart Tech Widget",
-                Brand = "Future Gadgets",
-                SKU = "FG-STW-001",
-                Category = ProductCategory.Electronics,
-                Price = 129.99m,
-                ReleaseDate = DateTime.UtcNow.AddYears(-1),
-                StockQuantity = 50,
-                ImageUrl = "http://example.com/image.png"
-            };
+        var validator = new CreateProductValidator(_context, Mock.Of<ILogger<CreateProductValidator>>());
+        var handler = new CreateProductHandler(_loggerMock.Object, _context, validator, LoggerFactory.Create(builder => builder.AddConsole()));
 
-            // Act
-            var result = await _handler.HandleAsync(request);
+        var request = new CreateProductRequest(
+            Name: "New Laptop",
+            Brand: "TechBrand",
+            SKU: "DUPSKU123", // same SKU
+            Category: ProductCategory.Electronics,
+            Price: 2000m,
+            ReleaseDate: DateTime.UtcNow,
+            StockQuantity: 5,
+            ImageUrl: "https://example.com/laptop.jpg"
+        );
 
-            // Assert
-            Assert.NotNull(result);
-            Assert.Equal("Electronics & Technology", result.CategoryDisplayName);
-            Assert.Equal("FG", result.BrandInitials);
-            Assert.Contains("1 years old", result.ProductAge);
-            Assert.EndsWith("RON", result.FormattedPrice.Trim());
-            Assert.Equal("In Stock", result.AvailabilityStatus);
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => handler.HandleAsync(request));
 
-            _mockLogger.Verify(
-                x => x.Log(
-                    LogLevel.Information,
-                    LogEvents.ProductCreationStarted,
-                    It.Is<It.IsAnyType>((v, t) => v.ToString().Contains("Starting product creation")),
-                    null,
-                    It.Is<Func<It.IsAnyType, Exception, string>>((v, t) => true)),
-                Times.Once);
-        }
+        Assert.Contains("SKU must be unique", ex.Message);
 
-        [Fact]
-        public async Task Handle_DuplicateSKU_ThrowsExceptionWithLogging()
-        {
-            // Arrange
-            var existingRequest = new CreateProductProfileRequest { SKU = "DUPE-SKU-001", Name = "Original", Brand = "Brand", Category = ProductCategory.Books, Price = 10 };
-            await _handler.HandleAsync(existingRequest); // Create the first product
+        // verify log for ProductValidationFailed
+        _loggerMock.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Product validation failed")),
+                null,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 
-            var duplicateRequest = new CreateProductProfileRequest { SKU = "DUPE-SKU-001", Name = "Duplicate", Brand = "Brand", Category = ProductCategory.Books, Price = 20 };
+    [Fact]
+    public async Task Handle_HomeProductRequest_AppliesDiscountAndConditionalMapping()
+    {
+        // Arrange
+        var validator = new CreateProductValidator(_context, Mock.Of<ILogger<CreateProductValidator>>());
+        var handler = new CreateProductHandler(_loggerMock.Object, _context, validator, LoggerFactory.Create(builder => builder.AddConsole()));
 
-            // Act & Assert
-            var exception = await Assert.ThrowsAsync<Exception>(() => _handler.HandleAsync(duplicateRequest));
-            
-            Assert.Contains("already exists", exception.Message);
+        var request = new CreateProductRequest(
+            Name: "Coffee Table",
+            Brand: "HomeBrand",
+            SKU: "HOME123456",
+            Category: ProductCategory.Home,
+            Price: 200m,
+            ReleaseDate: DateTime.UtcNow.AddMonths(-3),
+            StockQuantity: 3,
+            ImageUrl: "https://example.com/table.jpg"
+        );
 
-            _mockLogger.Verify(
-                x => x.Log(
-                    LogLevel.Error,
-                    LogEvents.ProductValidationFailed,
-                    It.Is<It.IsAnyType>((v, t) => v.ToString().Contains("SKU already exists")),
-                    null,
-                    It.Is<Func<It.IsAnyType, Exception, string>>((v, t) => true)),
-                Times.Once);
-        }
+        // Act
+        var result = await handler.HandleAsync(request);
 
-        [Fact]
-        public async Task Handle_HomeProductRequest_AppliesDiscountAndConditionalMapping()
-        {
-            // Arrange
-            var request = new CreateProductProfileRequest
-            {
-                Name = "Cozy Home Blanket",
-                Brand = "Comfort Living",
-                SKU = "CL-CHB-001",
-                Category = ProductCategory.Home,
-                Price = 100.00m,
-                ReleaseDate = DateTime.UtcNow.AddMonths(-6),
-                StockQuantity = 100,
-                ImageUrl = "http://example.com/image.png"
-            };
+        // Assert
+        Assert.IsType<ProductProfileDto>(result);
 
-            // Act
-            var result = await _handler.HandleAsync(request);
+        // Category display
+        Assert.Equal("Home & Garden", result.CategoryDisplayName);
 
-            // Assert
-            Assert.NotNull(result);
-            Assert.Equal("Home & Garden", result.CategoryDisplayName);
-            Assert.Equal(90.00m, result.Price); // 10% discount from 100
-            Assert.Null(result.ImageUrl); // ImageUrl should be filtered out
-        }
+        // Price discounted 10%
+        var expectedPrice = request.Price * 0.9m;
+        var formattedExpected = expectedPrice.ToString("C2", CultureInfo.CurrentCulture);
+        Assert.Equal(formattedExpected, result.FormattedPrice);
+
+        // ImageUrl is null due to Home category filtering
+        Assert.Null(result.ImageUrl);
+    }
+
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _cache.Dispose();
     }
 }

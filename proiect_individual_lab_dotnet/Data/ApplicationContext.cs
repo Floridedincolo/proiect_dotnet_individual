@@ -11,10 +11,5 @@ namespace proiect_individual_lab_dotnet.Data
         }
 
         public DbSet<Product> Products { get; set; }
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            base.OnModelCreating(modelBuilder);
-        }
     }
 }

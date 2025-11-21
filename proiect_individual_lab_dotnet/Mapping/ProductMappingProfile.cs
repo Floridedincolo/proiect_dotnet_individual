@@ -1,7 +1,6 @@
-
 using AutoMapper;
-using proiect_individual_lab_dotnet.Dtos;
 using proiect_individual_lab_dotnet.Models;
+using proiect_individual_lab_dotnet.Dtos;
 using System;
 
 namespace proiect_individual_lab_dotnet.Mapping
@@ -10,12 +9,14 @@ namespace proiect_individual_lab_dotnet.Mapping
     {
         public ProductMappingProfile()
         {
-            // Mapare de la DTO-ul de creare la modelul de domeniu Product
-            CreateMap<CreateProductProfileRequest, Product>()
-                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()))
-                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow))
+            // Mapping simplu CreateProductRequest -> Product
+            CreateMap<CreateProductRequest, Product>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(_ => Guid.NewGuid()))
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(_ => DateTime.UtcNow))
                 .ForMember(dest => dest.IsAvailable, opt => opt.MapFrom(src => src.StockQuantity > 0))
-                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore()); // UpdatedAt este null la creare
+                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore());
+
+            // Poate include mappinguri suplimentare pentru update-uri sau alte DTO-uri
         }
     }
 }

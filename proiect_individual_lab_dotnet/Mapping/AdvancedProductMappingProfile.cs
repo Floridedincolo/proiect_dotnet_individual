@@ -1,7 +1,7 @@
-
 using AutoMapper;
 using proiect_individual_lab_dotnet.Models;
 using proiect_individual_lab_dotnet.Dtos;
+using System;
 
 namespace proiect_individual_lab_dotnet.Mapping
 {
@@ -9,17 +9,18 @@ namespace proiect_individual_lab_dotnet.Mapping
     {
         public AdvancedProductMappingProfile()
         {
-            CreateMap<CreateProductProfileRequest, Product>()
+            // Mapping CreateProductRequest -> Product cu reguli avansate
+            CreateMap<CreateProductRequest, Product>()
                 .ForMember(dest => dest.Id, opt => opt.MapFrom(_ => Guid.NewGuid()))
                 .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(_ => DateTime.UtcNow))
                 .ForMember(dest => dest.IsAvailable, opt => opt.MapFrom(src => src.StockQuantity > 0))
-                // Aplică reducerea de 10% pentru produsele Home
-                .ForMember(dest => dest.Price, opt => 
+                .ForMember(dest => dest.Price, opt =>
                     opt.MapFrom(src => src.Category == ProductCategory.Home ? src.Price * 0.90m : src.Price))
-                // Filtrează URL-ul imaginii pentru produsele Home
-                .ForMember(dest => dest.ImageUrl, opt => 
-                    opt.MapFrom(src => src.Category == ProductCategory.Home ? null : src.ImageUrl));
+                .ForMember(dest => dest.ImageUrl, opt =>
+                    opt.MapFrom(src => src.Category == ProductCategory.Home ? null : src.ImageUrl))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore());
 
+            // Mapping Product -> ProductProfileDto cu custom resolvers
             CreateMap<Product, ProductProfileDto>()
                 .ForMember(dest => dest.CategoryDisplayName, opt => opt.MapFrom<CategoryDisplayResolver>())
                 .ForMember(dest => dest.FormattedPrice, opt => opt.MapFrom<PriceFormatterResolver>())
